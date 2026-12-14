@@ -75,6 +75,50 @@ python run.py
 
 Бот работает через long polling, вебхук и внешний сервер не нужны.
 
+### Запуск на VPS (systemd)
+
+```bash
+sudo apt update && sudo apt install -y python3 python3-venv git
+git clone https://github.com/fadeiparaka/forms_bot.git
+cd forms_bot
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+nano .env          # BOT_TOKEN и ADMIN_IDS
+python run.py      # проверьте, что бот стартует, затем Ctrl+C
+```
+
+Создайте `/etc/systemd/system/forms-bot.service` (замените `ubuntu` и путь на свои):
+
+```ini
+[Unit]
+Description=Telegram image survey bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/forms_bot
+ExecStart=/home/ubuntu/forms_bot/.venv/bin/python run.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Включите и проверьте:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now forms-bot
+sudo journalctl -u forms-bot -f
+```
+
+Данные (`data/`: база, картинки, бэкапы) и `.env` в git не входят. Чтобы перенести текущие картинки и базу с компьютера на VPS, скопируйте каталог `data/` рядом с проектом (например, `scp -r forms_bot/data ubuntu@SERVER:/home/ubuntu/forms_bot/`). Обновление кода: `git pull && sudo systemctl restart forms-bot`.
+
 ## Команды
 
 Участнику доступна только `/start`.
